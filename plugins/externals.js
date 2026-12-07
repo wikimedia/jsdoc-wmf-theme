@@ -45,6 +45,9 @@ function pushTypesFromList( types, list ) {
 // eslint-disable-next-line security/detect-unsafe-regex
 const typeAndMethodPattern = /^[a-z0-9.]+(#[^ }]+)?$/i;
 
+// Doclet kinds that get their own page
+const localTypeKinds = new Set( [ 'class', 'namespace', 'mixin', 'interface' ] );
+
 /**
  * Automatically register links to known external types when they are encountered
  */
@@ -139,6 +142,26 @@ exports.handlers = {
 				}
 				return false;
 			} );
+		} );
+	},
+
+	/**
+	 * Remove the links that newDoclet registered for types that this code base documents,
+	 * and for their members. JSDoc then makes local pages for these types.
+	 *
+	 * @param {Object} e
+	 * @param {Object[]} e.doclets
+	 */
+	parseComplete: function ( e ) {
+		const localTypes = new Set(
+			e.doclets
+				.filter( ( doclet ) => !doclet.undocumented && localTypeKinds.has( doclet.kind ) )
+				.map( ( doclet ) => doclet.longname )
+		);
+		Object.keys( helper.longnameToUrl ).forEach( ( longname ) => {
+			if ( localTypes.has( longname.split( '#' )[ 0 ] ) ) {
+				delete helper.longnameToUrl[ longname ];
+			}
 		} );
 	}
 };

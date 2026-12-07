@@ -73,4 +73,32 @@ QUnit.module( 'Externals plugin', () => {
 		assert.deepEqual( linkMap, expected.linkMap );
 		assert.deepEqual( prefixMap, expected.prefixMap );
 	} );
+
+	QUnit.test( 'parseComplete removes links for locally documented types', ( assert ) => {
+		const longnameToUrl = {
+			'OO.ui.Widget': 'https://doc.wikimedia.org/ooui/OO.ui.Widget',
+			'OO.ui.LocalWidget': 'https://doc.wikimedia.org/ooui/OO.ui.LocalWidget',
+			'OO.ui.LocalWidget#getValue': 'https://doc.wikimedia.org/ooui/OO.ui.LocalWidget#getValue',
+			'OO.ui.UndocumentedWidget': 'https://doc.wikimedia.org/ooui/OO.ui.UndocumentedWidget',
+			'OO.ui.localFunction': 'https://doc.wikimedia.org/ooui/OO.ui.localFunction'
+		};
+		const { handlers } = proxyquire( '../plugins/externals.js', {
+			'jsdoc/env': { conf: {} },
+			...mocks,
+			'jsdoc/util/templateHelper': { longnameToUrl }
+		} );
+
+		handlers.parseComplete( { doclets: [
+			{ kind: 'class', longname: 'OO.ui.LocalWidget' },
+			{ kind: 'function', longname: 'OO.ui.LocalWidget#getValue' },
+			{ kind: 'class', longname: 'OO.ui.UndocumentedWidget', undocumented: true },
+			{ kind: 'function', longname: 'OO.ui.localFunction' }
+		] } );
+
+		assert.deepEqual( longnameToUrl, {
+			'OO.ui.Widget': 'https://doc.wikimedia.org/ooui/OO.ui.Widget',
+			'OO.ui.UndocumentedWidget': 'https://doc.wikimedia.org/ooui/OO.ui.UndocumentedWidget',
+			'OO.ui.localFunction': 'https://doc.wikimedia.org/ooui/OO.ui.localFunction'
+		} );
+	} );
 } );
